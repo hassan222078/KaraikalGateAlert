@@ -2,7 +2,9 @@ package com.hassan.gatealert
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.webkit.JavascriptInterface
@@ -31,6 +33,21 @@ class MainActivity : AppCompatActivity() {
         web.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) =
                 loader.shouldInterceptRequest(request.url)
+
+            /** Map links and other outside pages open in Google Maps / the browser, not inside the app. */
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                val url = request.url
+                if (url.host == "appassets.androidplatform.net") return false
+                try {
+                    val i = if (url.scheme == "intent") Intent.parseUri(url.toString(), Intent.URI_INTENT_SCHEME)
+                    else Intent(Intent.ACTION_VIEW, url)
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    startActivity(i)
+                } catch (_: Exception) {
+                    try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url.toString().replace("intent://", "https://").substringBefore("#Intent")))) } catch (_: Exception) {}
+                }
+                return true
+            }
         }
         web.addJavascriptInterface(Bridge(), "Android")
         setContentView(web)
