@@ -3,6 +3,8 @@ on:
   push:
     branches: [ main ]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -23,3 +25,9 @@ jobs:
         with:
           name: KaraikalGateAlert-apk
           path: KaraikalGateAlert.apk
+      - name: Publish as release (easy phone download)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v1.0.${{ github.run_number }}"
+          gh release create "$TAG" KaraikalGateAlert.apk --title "Karaikal Gate Alert $TAG" --notes "Download KaraikalGateAlert.apk below and install it on your Android phone." --latest
