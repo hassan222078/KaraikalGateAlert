@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Karaikal Gate Alert</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&family=Noto+Sans+Tamil:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a roadside signal you trust at a glance — plain, loud, local.
+   IDEA: the level-crossing itself: boom barrier, signal lamp, hazard stripes.
+   PICTURE: a big drawn gate for the chosen crossing, arm down when closed, up when open.
+   COLOUR and TYPE: asphalt grey ground, signal red / signal green, hazard yellow only in stripes; Barlow Condensed + Noto Sans Tamil.
+   LAYOUT: one column on phones: gate picture, status, two huge report buttons, then all gates, history, add gate. */
+:root{color-scheme:light dark;--bg:light-dark(#efeee9,#151617);--card:light-dark(#ffffff,#202224);--ink:light-dark(#17181a,#f1f0ec);--mute:light-dark(#5d6066,#a3a7ad);--line:light-dark(#d9d7d0,#33363a);--red:light-dark(#c9211a,#ff5146);--green:light-dark(#16834a,#3fcf7f);--yel:#f2c200;--amb:light-dark(#9a6a00,#f2c200);--road:light-dark(#3a3d42,#2b2e32)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,"Noto Sans Tamil",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Barlow Condensed","Noto Sans Tamil",sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(26px,6vw,40px)}h2{font-size:24px;margin-bottom:12px}
+.stripe{height:10px;background:repeating-linear-gradient(-45deg,var(--yel) 0 14px,#17181a 14px 28px)}
+header{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:14px max(4vw,16px)}
+.sub{color:var(--mute);font-size:14px}
+.wrap{max-width:900px;margin:0 auto;padding:0 max(4vw,16px) 48px}
+button,input{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 14px;cursor:pointer;font-weight:600}
+button:focus-visible,input:focus-visible{outline:3px solid var(--amb);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+input{min-height:44px;width:100%;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 12px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px}
+.chip{flex:none;display:flex;align-items:center;gap:8px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;background:var(--mute)}
+.s-closed .dot,.dot.s-closed,.s-likely .dot{background:var(--red)}.s-open .dot,.dot.s-open{background:var(--green)}.s-soon .dot,.dot.s-soon{background:var(--yel)}
+.hero{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.fig{position:relative;height:clamp(180px,38vw,260px);background:var(--road)}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.arm{transform-origin:118px 128px;transition:transform .9s cubic-bezier(.3,1.3,.5,1)}
+@media(prefers-reduced-motion:reduce){.arm{transition:none}}
+.stat{padding:18px 18px 6px}
+.big{font-size:clamp(34px,8vw,52px)}
+.s-closed .big,.s-likely .big{color:var(--red)}.s-open .big{color:var(--green)}.s-soon .big{color:var(--amb)}
+.btns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:14px 18px 18px}
+.rep{min-height:68px;font-size:19px;color:#fff;border:0;font-family:"Barlow Condensed","Noto Sans Tamil",sans-serif;letter-spacing:.2px}
+.rep.c{background:#c9211a}.rep.o{background:#16834a}
+.pred{padding:0 18px 18px;color:var(--mute);font-size:15px}
+.pred b{color:var(--ink)}
+section{margin-top:28px}
+.list{display:grid;gap:8px}
+.row{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.row .nm{flex:1;font-weight:600}.row .nm small{display:block;font-weight:400;color:var(--mute);font-size:14px}
+.star[aria-pressed=true]{background:var(--yel);color:#17181a;border-color:var(--yel)}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:15px}
+.log li{display:flex;gap:10px;align-items:baseline;border-bottom:1px solid var(--line);padding:6px 0}
+.log time{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--mute);width:4.6em;flex:none}
+form{display:grid;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+label{font-size:14px;color:var(--mute);display:grid;gap:4px}
+.nh{font-weight:700;color:var(--ink);margin:10px 0 6px;font-size:15px}.nt{padding:6px 0;border-top:1px solid var(--line);color:var(--ink)}.nt span{color:var(--mute);font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:15px;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--mute);font-weight:600}td:nth-child(-n+3){white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}td small{color:var(--mute)}tr.past{opacity:.4}tr.live td{background:light-dark(#fde7e5,#3a1714)}
+.skip{min-height:34px;font-size:13px;margin-top:6px;padding:0 10px;font-weight:600;color:var(--mute)}#hid button{min-height:34px;font-size:13px;margin:2px}
+.kind{padding:0 18px 14px}.kb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.kb button{min-height:52px}
+.seg{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#alert{position:fixed;left:12px;right:12px;top:12px;z-index:9;display:none;background:#c9211a;color:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 10px 30px #0006;font-weight:600}
+#alert.soon{background:#f2c200;color:#17181a}
+#alert button{margin-top:8px;background:#fff2;color:inherit;border-color:#fff6}
+.note{font-size:14px;color:var(--mute);margin-top:8px}
+.empty{padding:22px 18px;color:var(--mute)}
+a{color:inherit}
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+window.claude={use:(()=>{let p=null;const SEED={lc70:{name:"LC 70 \u2013 Karaikal Beach Road",ta:"LC 70 \u2013 \u0b95\u0bbe\u0bb0\u0bc8\u0b95\u0bcd\u0b95\u0bbe\u0bb2\u0bcd \u0b95\u0b9f\u0bb1\u0bcd\u0b95\u0bb0\u0bc8 \u0b9a\u0bbe\u0bb2\u0bc8",map:"",line:"nagai",skip:["56009","56010"],at:1764637500000},
+lc71:{name:"LC 71 \u2013 Thomas Arul Street",ta:"LC 71 \u2013 \u0ba4\u0bbe\u0bae\u0bb8\u0bcd \u0b85\u0bb0\u0bc1\u0bb3\u0bcd \u0ba4\u0bc6\u0bb0\u0bc1",map:"https://www.google.com/maps?q=10.93168,79.83194",line:"nagai",skip:["56009","56010"],at:1764637500001},
+kamaraj:{name:"LC 22 \u2013 Kamarajar Salai",ta:"LC 22 \u2013 \u0b95\u0bbe\u0bae\u0bb0\u0bbe\u0b9c\u0bb0\u0bcd \u0b9a\u0bbe\u0bb2\u0bc8",map:"https://www.google.com/maps?q=10.9299013,79.8384743",line:"mv",skip:[],at:1764637500002},
+pasumpon:{name:"LC 23 \u2013 Pasumpon Nagar",ta:"LC 23 \u2013 \u0baa\u0b9a\u0bc1\u0bae\u0bcd\u0baa\u0bca\u0ba9\u0bcd \u0ba8\u0b95\u0bb0\u0bcd",map:"",line:"mv",skip:["16175"],at:1764637500003},
+kovilpathu:{name:"NH 32 \u2013 Kovilpathu (near bus stand)",ta:"NH 32 \u2013 \u0b95\u0bcb\u0bb5\u0bbf\u0bb2\u0bcd\u0baa\u0ba4\u0bcd\u0ba4\u0bc1 (\u0baa\u0bc7\u0bb0\u0bc1\u0ba8\u0bcd\u0ba4\u0bc1 \u0ba8\u0bbf\u0bb2\u0bc8\u0baf\u0bae\u0bcd \u0b85\u0bb0\u0bc1\u0b95\u0bbf\u0bb2\u0bcd)",map:"https://www.google.com/maps?q=10.93069,79.83181",line:"mv",skip:[],at:1764637500004}};
+return n=>{if(n==="user")return Promise.resolve({can:async()=>true});if(n!=="db")return Promise.resolve(null);
+if(!p)p=(async()=>{try{firebase.initializeApp({apiKey:"AIzaSyBWJGyJFxCq-HmxNKwIvJ9XCZUWA9utaPQ",authDomain:"karaikal-gate-alert.firebaseapp.com",projectId:"karaikal-gate-alert",appId:"1:431790392288:android:84709fb8197ff12cea6185"});
+await firebase.auth().signInAnonymously();const db=firebase.firestore();
+const s=await db.collection("gates").limit(1).get();if(s.empty){for(const[id,g]of Object.entries(SEED))await db.collection("gates").doc(id).set(g)}
+return db}catch(e){console.log("fb",e);return null}})();return p}})()};
+</script>
+</head>
+<body>
+<div id="alert" role="alert"><div id="alertTxt"></div><button id="alertOk">OK</button></div>
+<div class="stripe"></div>
+<header>
+  <div><h1 data-t="title">Karaikal Gate Alert</h1><div class="sub" data-t="tag">Railway level-crossing status, reported by people at the gate</div></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button id="lang">தமிழ்</button>
+    <button id="alertsBtn" data-t="alertsOff">Turn on alerts</button>
+  </div>
+</header>
+<main class="wrap">
+  <div class="chips" id="chips"></div>
+  <div class="hero" id="hero">
+    <div class="fig">
+      <svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <rect x="0" y="150" width="400" height="50" fill="#2a2c30"/>
+        <rect x="0" y="168" width="400" height="5" fill="#8a8f96"/><rect x="0" y="182" width="400" height="5" fill="#8a8f96"/>
+        <g fill="#5a4a3a"><rect x="10" y="164" width="10" height="26"/><rect x="50" y="164" width="10" height="26"/><rect x="90" y="164" width="10" height="26"/><rect x="290" y="164" width="10" height="26"/><rect x="330" y="164" width="10" height="26"/><rect x="370" y="164" width="10" height="26"/></g>
+        <rect x="104" y="118" width="28" height="40" rx="3" fill="#e9e7e1"/><rect x="104" y="150" width="28" height="8" fill="#b9b6ae"/>
+        <rect x="300" y="60" width="8" height="96" fill="#cfccc4"/>
+        <rect x="288" y="38" width="32" height="44" rx="8" fill="#17181a"/>
+        <circle id="lampR" cx="304" cy="52" r="9" fill="#4a1512"/><circle id="lampG" cx="304" cy="70" r="7" fill="#123a22"/>
+        <g id="arm" class="arm" style="transform:rotate(-78deg)">
+          <rect x="112" y="122" width="250" height="12" rx="6" fill="#fff"/>
+          <g fill="#c9211a"><rect x="140" y="122" width="22" height="12"/><rect x="184" y="122" width="22" height="12"/><rect x="228" y="122" width="22" height="12"/><rect x="272" y="122" width="22" height="12"/><rect x="316" y="122" width="22" height="12"/></g>
+        </g>
+        <circle cx="118" cy="128" r="9" fill="#17181a"/>
+      </svg>
+    </div>
+    <div class="stat"><div class="big" id="bigTxt">—</div><div class="sub" id="gateName"></div><div class="sub" id="lastTxt"></div></div>
+    <div class="btns">
+      <button class="rep c" id="repC" data-t="repC">Gate CLOSED now</button>
+      <button class="rep o" id="repO" data-t="repO">Gate OPEN now</button>
+    </div>
+    <div class="kind" id="kind" hidden><div class="nh" data-t="kQ">What closed the gate?</div>
+      <div class="kb"><button data-k="p" data-t="kp">Passenger train</button><button data-k="g" data-t="kg">Goods train</button><button data-k="e" data-t="ke">Engine only</button><button data-k="" data-t="ku">Don't know</button></div></div>
+    <div class="pred" id="pred"></div>
+  </div>
+  <p class="note" id="dbNote"></p>
+
+  <section><h2><span data-t="ttH">Today's gate timetable</span> <span class="sub" id="ttGate"></span></h2>
+    <div class="sub" data-t="amL">Alert me before the gate closes</div>
+    <div class="seg"><button data-am="5">5 min</button><button data-am="10">10 min</button><button data-am="15">15 min</button></div>
+    <div class="scroll"><table><thead><tr><th data-t="thC">Closes</th><th data-t="thO">Opens</th><th data-t="thA">Alert</th><th data-t="thT">Train</th></tr></thead><tbody id="tt"></tbody></table></div>
+    <p class="note" id="hid"></p><p class="note" data-t="ttNote">x</p></section>
+
+  <section><h2 data-t="all">All gates</h2><div class="list" id="list"></div>
+    <p class="note" data-t="starNote">Tap the star on a gate to get an alert when it closes or is about to close.</p></section>
+
+  <section><h2 data-t="recent">Recent reports</h2><ul class="log" id="log"></ul></section>
+
+  <section><h2 data-t="addH">Add a gate</h2>
+    <form id="addF">
+      <label><span data-t="fName">Gate name (English)</span><input id="fName" required maxlength="60"></label>
+      <label><span data-t="fTa">Gate name (Tamil)</span><input id="fTa" maxlength="60"></label>
+      <label><span data-t="fMap">Google Maps link (optional)</span><input id="fMap" inputmode="url" maxlength="300"></label>
+      <button type="submit" data-t="addB">Add gate</button>
+    </form>
+  </section>
+
+  <section><h2 data-t="youH">Your name</h2>
+    <label><span data-t="youL">Shown next to your reports</span><input id="you" maxlength="30"></label>
+    <p class="note" data-t="how">How it works: anyone at a gate taps CLOSED or OPEN. Everyone else sees it at once. After a few days of reports the app learns the usual closing times and warns before them. Goods trains from the port have no timetable, so your reports are what make it work.</p>
+  </section>
+</main>
+<div class="stripe"></div>
+<script>
+{
+const T={en:{title:"Karaikal Gate Alert",tag:"Railway level-crossing status, reported by people at the gate",alertsOff:"Turn on alerts",alertsOn:"Alerts on",repC:"Gate CLOSED now",repO:"Gate OPEN now",all:"All gates",starNote:"Tap the star on a gate to get an alert when it closes or is about to close.",recent:"Recent reports",addH:"Add a gate",fName:"Gate name (English)",fTa:"Gate name (Tamil)",fMap:"Google Maps link (optional)",addB:"Add gate",youH:"Your name",youL:"Shown next to your reports",how:"How it works: anyone at a gate taps CLOSED or OPEN. Everyone else sees it at once. After a few days of reports the app learns the usual closing times and warns before them. Goods trains from the port have no timetable, so your reports are what make it work.",
+closed:"CLOSED",open:"OPEN",soon:"May close soon",unk:"No recent report",ago:m=>m<1?"just now":m+" min ago",by:"by",noGates:"No gates yet. Add the first Karaikal gate below.",noLog:"No reports yet.",usual:"Usually closes around",inMin:m=>"in about "+m+" min",learn:"Not enough reports yet to learn this gate's closing times.",times:"Usual closing times",map:"Map",rm:"Remove",rmQ:"Remove?",yes:"Yes",no:"No",
+aClosed:g=>g+" gate is CLOSED now",aSoon:(g,m)=>g+" gate usually closes in about "+m+" min",offline:"Live updates can't be reached yet. Showing what was saved.",nodb:"No internet connection. Connect to see and send live gate reports.",ro:"Could not send. Check your internet and try again.",thanks:"Sent. Thank you!",lang:"தமிழ்",likely:"Likely CLOSED (train due)",nextT:"Next trains — gate closed between",arr:"arrives",dep:"leaves",alertAt:"alert",learnH:"Learned from reports",ttH:"Today's gate timetable",amL:"Alert me before the gate closes",thC:"Closes",thO:"Opens",thA:"Alert",thT:"Train",ttNote:"Times come from the Karaikal station timetable (22 trains). A gate usually closes about 10 min before a train arrives and about 5 min before it leaves, and opens a few minutes after it passes. Goods trains from the port and late-running trains are not in this list, so the CLOSED / OPEN reports are still needed.",notHere:"Doesn't pass this gate",kQ:"What closed the gate?",kp:"Passenger train",kg:"Goods train",ke:"Engine only",ku:"Don't know",kgU:"Goods train usually around:",keU:"Engine usually around:",hidden:"Hidden for this gate (tap to bring back):",aTrain:(n,m)=>"Train "+n+": gates close in about "+m+" min"},
+ta:{title:"காரைக்கால் கேட் அலர்ட்",tag:"ரயில்வே கேட் நிலை — கேட்டில் இருப்பவர்கள் தெரிவிப்பது",alertsOff:"அலர்ட் ஆன் செய்",alertsOn:"அலர்ட் ஆன்",repC:"கேட் மூடியுள்ளது",repO:"கேட் திறந்துள்ளது",all:"எல்லா கேட்களும்",starNote:"கேட் மூடும்போதோ மூடப்போகும்போதோ அலர்ட் பெற நட்சத்திரத்தை அழுத்தவும்.",recent:"சமீபத்திய தகவல்கள்",addH:"புதிய கேட் சேர்",fName:"கேட் பெயர் (ஆங்கிலம்)",fTa:"கேட் பெயர் (தமிழ்)",fMap:"Google Maps இணைப்பு (விருப்பம்)",addB:"கேட் சேர்",youH:"உங்கள் பெயர்",youL:"உங்கள் தகவலுடன் காட்டப்படும்",how:"எப்படி வேலை செய்கிறது: கேட்டில் இருப்பவர் மூடியது / திறந்தது என அழுத்துவார். மற்றவர்கள் உடனே பார்ப்பார்கள். சில நாட்களில் வழக்கமான மூடும் நேரத்தை கற்று முன்கூட்டியே எச்சரிக்கும். துறைமுக சரக்கு ரயில்களுக்கு நேர அட்டவணை இல்லை, அதனால் உங்கள் தகவலே முக்கியம்.",
+closed:"மூடியுள்ளது",open:"திறந்துள்ளது",soon:"விரைவில் மூடலாம்",unk:"சமீபத்திய தகவல் இல்லை",ago:m=>m<1?"இப்போது":m+" நிமிடம் முன்",by:"—",noGates:"இன்னும் கேட் இல்லை. கீழே முதல் காரைக்கால் கேட்டை சேர்க்கவும்.",noLog:"இன்னும் தகவல் இல்லை.",usual:"வழக்கமாக மூடும் நேரம்",inMin:m=>"சுமார் "+m+" நிமிடத்தில்",learn:"இந்த கேட்டின் மூடும் நேரத்தை கற்க இன்னும் போதுமான தகவல் இல்லை.",times:"வழக்கமான மூடும் நேரங்கள்",map:"வரைபடம்",rm:"நீக்கு",rmQ:"நீக்கவா?",yes:"ஆம்",no:"இல்லை",
+aClosed:g=>g+" கேட் இப்போது மூடியுள்ளது",aSoon:(g,m)=>g+" கேட் சுமார் "+m+" நிமிடத்தில் மூடும்",offline:"நேரடி தகவல் இன்னும் கிடைக்கவில்லை.",nodb:"நேரடி தகவலுக்கு Claude-ல் உள்நுழையவும்.",ro:"நீங்கள் பார்க்கலாம். தகவல் அனுப்ப உரிமையாளரிடம் Contributor அனுமதி கேளுங்கள்.",thanks:"அனுப்பப்பட்டது. நன்றி!",lang:"English",likely:"மூடியிருக்கலாம் (ரயில் வருகிறது)",nextT:"அடுத்த ரயில்கள் — கேட் மூடும் நேரம்",arr:"வருகை",dep:"புறப்பாடு",alertAt:"அலர்ட்",learnH:"தகவல்களில் இருந்து கற்றது",ttH:"இன்றைய கேட் நேர அட்டவணை",amL:"கேட் மூடுவதற்கு முன் அலர்ட்",thC:"மூடும்",thO:"திறக்கும்",thA:"அலர்ட்",thT:"ரயில்",ttNote:"நேரங்கள் காரைக்கால் நிலைய அட்டவணையில் இருந்து (22 ரயில்கள்). ரயில் வருவதற்கு சுமார் 10 நிமிடம் முன்பும், புறப்படுவதற்கு சுமார் 5 நிமிடம் முன்பும் கேட் மூடும்; ரயில் கடந்த சில நிமிடங்களில் திறக்கும். துறைமுக சரக்கு ரயில்கள் மற்றும் தாமதமான ரயில்கள் இதில் இல்லை — அதனால் மூடியது / திறந்தது தகவல் இன்னும் தேவை.",notHere:"இந்த கேட் வழியாக செல்லாது",kQ:"எதற்காக கேட் மூடியது?",kp:"பயணிகள் ரயில்",kg:"சரக்கு ரயில்",ke:"என்ஜின் மட்டும்",ku:"தெரியாது",kgU:"சரக்கு ரயில் வழக்கமாக:",keU:"என்ஜின் வழக்கமாக:",hidden:"இந்த கேட்டுக்கு மறைக்கப்பட்டவை (மீண்டும் காட்ட அழுத்தவும்):",aTrain:(n,m)=>"ரயில் "+n+": சுமார் "+m+" நிமிடத்தில் கேட் மூடும்"}};
+const $=id=>document.getElementById(id);
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const _set=ls.set;ls.set=(k,v)=>{_set(k,v);try{window.Android&&Android.save(k,JSON.stringify(v))}catch(e){}};
+let lang=ls.get("kga_lang","en"),sel=ls.get("kga_sel",null),watch=new Set(ls.get("kga_watch",[])),you=ls.get("kga_you","");
+let alertMin=ls.get("kga_am",10),cooldown=false,gates=[],reports=[],db=null,audio=null,alertsOn=false,canWrite=true,confirmRm=null;
+const loadAt=Date.now(),warned=new Set();
+const t=k=>T[lang][k];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const gname=g=>lang==="ta"&&g.ta?g.ta:g.name;
+const hm=ms=>new Date(ms).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"});
+const dayKey=ms=>new Date(ms).toDateString();
+const tod=ms=>{const d=new Date(ms);return d.getHours()*60+d.getMinutes()};
+const fmtTod=m=>{const d=new Date();d.setHours(Math.floor(m/60),m%60,0,0);return hm(d)};
+
+function clusters(gid,k){
+  const cut=Date.now()-21*864e5;
+  const pts=reports.filter(r=>r.g===gid&&r.s==="closed"&&r.at>cut&&(!k||r.k===k)).map(r=>({m:tod(r.at),d:dayKey(r.at)})).sort((a,b)=>a.m-b.m);
+  const out=[];let cur=[];
+  for(const p of pts){if(cur.length&&p.m-cur[cur.length-1].m>10){out.push(cur);cur=[]}cur.push(p)}
+  if(cur.length)out.push(cur);
+  return out.filter(c=>new Set(c.map(p=>p.d)).size>=2).map(c=>c[Math.floor(c.length/2)].m);
+}
+function nextClose(gid){
+  const now=tod(Date.now());let best=null;
+  for(const m of clusters(gid)){const diff=(m-now+1440)%1440;if(diff>0&&diff<=60&&(best==null||diff<best.diff))best={m,diff}}
+  return best;
+}
+const TR=[["16175","Chennai → Velankanni Exp","03:06","03:08"],["16530","Karaikal → Bengaluru Exp",null,"04:50"],["76825","Karaikal → Trichy DEMU",null,"06:35"],["56008","Velankanni → Mayiladuthurai Pass","07:29","07:30",null,["07:35","07:36"]],["76804","Thanjavur → Karaikal DEMU","09:30",null],["76805","Karaikal → Velankanni DEMU",null,"09:40"],["56818","Trichy → Karaikal Pass","10:55",null],["56009","Mayiladuthurai → Karaikal Pass","11:05",null,null,["10:32","10:33"]],["16188","Ernakulam → Karaikal Exp","11:45",null],["56010","Karaikal → Mayiladuthurai Pass",null,"12:45",null,["12:50","12:51"]],["56817","Karaikal → Thanjavur Pass",null,"13:00"],["76820","Trichy → Karaikal DEMU","13:40",null],["11018","Karaikal → Mumbai LTT Exp",null,"14:20",[1]],["76819","Karaikal → Trichy DEMU",null,"14:55"],["16187","Karaikal → Ernakulam Exp",null,"16:30"],["76806","Velankanni → Karaikal DEMU","17:40",null],["56007","Mayiladuthurai → Velankanni Pass","17:48","17:50",null,["17:41","17:42"]],["76803","Karaikal → Thanjavur DEMU",null,"18:10"],["11017","Mumbai LTT → Karaikal Exp","18:55",null,[0]],["76826","Trichy → Karaikal DEMU","21:20",null],["16529","Bengaluru → Karaikal Exp","22:35",null],["16176","Velankanni → Chennai Exp","22:38","22:40"]];
+const mm=s=>{const[a,b]=s.split(":").map(Number);return a*60+b};
+function wins(gid){
+  const gg=gates.find(x=>x.id===gid),skip=new Set(Array.isArray(gg&&gg.skip)?gg.skip:[]);
+  const out=[],base=new Date();base.setHours(0,0,0,0);
+  for(let d=0;d<2;d++){const day=new Date(base.getTime()+d*864e5),wd=day.getDay();
+    const mv=gg&&gg.line==="mv";
+    for(const[n,nm,a,dp,days,kv]of TR){if(days&&!days.includes(wd))continue;if(skip.has(n))continue;if(mv&&!kv)continue;
+      let c=a?mm(a)-10:mm(dp)-5,o=dp?mm(dp)+6:mm(a)+3;
+      if(mv){const k0=mm(kv[0]),k1=mm(kv[1]);if(k0<(a?mm(a):mm(dp))&&a){c=k1-2;o=Math.min(mm(a)+3,k1+12)}else{c=mm(dp)-5;o=k0+2}}
+      out.push({n,nm,a,dp,c:day.getTime()+c*6e4,o:day.getTime()+o*6e4,today:d===0})}}
+  return out.sort((x,y)=>x.c-y.c);
+}
+const nextWins=(k,gid)=>{const now=Date.now();return wins(gid).filter(w=>w.o>now).slice(0,k)};
+function status(gid){
+  const now=Date.now(),last=reports.find(r=>r.g===gid);
+  if(last&&last.s==="closed"&&now-last.at<20*6e4)return{s:"closed",last};
+  if(last&&last.s==="open"&&now-last.at<10*6e4)return{s:"open",last};
+  const w=nextWins(1,gid)[0];
+  if(w&&now>=w.c)return{s:"likely",last,w};
+  if(w&&w.c-now<=15*6e4)return{s:"soon",last,w};
+  const n=nextClose(gid);
+  if(n&&n.diff<=15)return{s:"soon",last,n};
+  if(last&&last.s==="open"&&now-last.at<60*6e4)return{s:"open",last};
+  return{s:"unk",last};
+}
+function render(){
+  document.documentElement.lang=lang==="ta"?"ta":"en";
+  document.querySelectorAll("[data-t]").forEach(e=>{const v=t(e.dataset.t);if(typeof v==="string")e.textContent=v});
+  $("lang").textContent=t("lang");
+  $("alertsBtn").textContent=alertsOn?t("alertsOn"):t("alertsOff");
+  if(!gates.find(g=>g.id===sel))sel=gates[0]?.id||null;
+  $("chips").innerHTML=gates.map(g=>`<button class="chip s-${status(g.id).s}" data-sel="${esc(g.id)}" aria-pressed="${g.id===sel}"><span class="dot"></span>${esc(gname(g))}</button>`).join("");
+  const g=gates.find(x=>x.id===sel),hero=$("hero");
+  hero.className="hero";
+  $("repC").disabled=$("repO").disabled=!g||!db||!canWrite||cooldown;
+  if(!g){$("bigTxt").textContent="—";$("gateName").textContent=t("noGates");$("lastTxt").textContent="";$("pred").textContent="";drawGate("unk")}
+  else{
+    const st=status(g.id);hero.classList.add("s-"+st.s);
+    $("bigTxt").textContent=st.s==="soon"?t("soon"):st.s==="unk"?t("unk"):st.s==="likely"?t("likely"):t(st.s);
+    $("gateName").textContent=gname(g);
+    $("lastTxt").textContent=st.last?`${st.last.s==="closed"?t("closed"):t("open")} · ${t("ago")(Math.floor((Date.now()-st.last.at)/6e4))}${st.last.by?" · "+st.last.by:""}`:"";
+    const cl=clusters(g.id),n=nextClose(g.id);
+    const nx=nextWins(3,g.id).map(w=>`<div class="nt"><b>${esc(hm(w.c))} – ${esc(hm(w.o))}</b> · ${esc(w.n)} ${esc(w.nm)}<br><span>${esc(w.a?t("arr")+" "+w.a:t("dep")+" "+w.dp)} · ${esc(t("alertAt"))} ${esc(hm(w.c-alertMin*6e4))}</span></div>`).join("");
+    $("pred").innerHTML=`<div class="nh">${esc(t("nextT"))}</div>${nx}<div class="nh">${esc(t("learnH"))}</div>`+(cl.length?`${n?`<b>${esc(t("usual"))} ${esc(fmtTod(n.m))}</b> (${esc(t("inMin")(n.diff))})<br>`:""}${esc(t("times"))}: ${cl.map(m=>esc(fmtTod(m))).join(", ")}`:esc(t("learn")))+["g","e"].map(k=>{const c=clusters(g.id,k);return c.length?`<br><b>${esc(t(k==="g"?"kgU":"keU"))}</b> ${c.map(m=>esc(fmtTod(m))).join(", ")}`:""}).join("");
+    drawGate(st.s);
+  }
+  $("list").innerHTML=gates.length?gates.map(g=>{const st=status(g.id),map=/^https:\/\//.test(g.map||"")?`<a href="${esc(g.map)}" target="_blank" rel="noopener">${esc(t("map"))}</a>`:"";
+    const rm=confirmRm===g.id?`<button data-rmy="${esc(g.id)}">${esc(t("yes"))}</button><button data-rmn="1">${esc(t("no"))}</button>`:(canWrite&&db?`<button data-rm="${esc(g.id)}" aria-label="${esc(t("rm"))}">×</button>`:"");
+    return `<div class="row s-${st.s}"><span class="dot"></span><div class="nm">${esc(gname(g))}<small>${esc(st.s==="soon"?t("soon"):st.s==="unk"?t("unk"):t(st.s))} ${map}</small></div><button class="star" data-star="${esc(g.id)}" aria-pressed="${watch.has(g.id)}" aria-label="watch">★</button>${rm}</div>`}).join(""):`<div class="empty">${esc(t("noGates"))}</div>`;
+  const now=Date.now();
+  const sg=gates.find(x=>x.id===sel),sk=sg&&Array.isArray(sg.skip)?sg.skip:[],cw=canWrite&&db&&sg;
+  $("ttGate").textContent=sg?gname(sg):"";
+  $("hid").innerHTML=sk.length?esc(t("hidden"))+" "+sk.map(n=>`<button data-unskip="${esc(n)}">${esc(n)} ↺</button>`).join(" "):"";
+  $("tt").innerHTML=(sg?wins(sg.id):[]).filter(w=>w.today).map(w=>`<tr class="${w.o<now?"past":w.c<=now?"live":""}"><td>${esc(hm(w.c))}</td><td>${esc(hm(w.o))}</td><td>${esc(hm(w.c-alertMin*6e4))}</td><td>${esc(w.n)} ${esc(w.nm)}<br><small>${esc(w.a?t("arr")+" "+w.a:"")}${w.a&&w.dp?" · ":""}${esc(w.dp?t("dep")+" "+w.dp:"")}</small>${cw?`<br><button class="skip" data-skip="${esc(w.n)}">${esc(t("notHere"))}</button>`:""}</td></tr>`).join("");
+  document.querySelectorAll("[data-am]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.am===alertMin)));
+  const gn=id=>{const x=gates.find(g=>g.id===id);return x?gname(x):"?"};
+  $("log").innerHTML=reports.length?reports.slice(0,25).map(r=>`<li><time>${esc(hm(r.at))}</time><span class="dot s-${r.s==="closed"?"closed":"open"}"></span><span>${esc(gn(r.g))} — ${esc(r.s==="closed"?t("closed"):t("open"))}${r.k&&{p:1,g:1,e:1}[r.k]?" ("+esc(t("k"+r.k))+")":""}${r.by?" · "+esc(r.by):""}</span></li>`).join(""):`<li>${esc(t("noLog"))}</li>`;
+}
+function drawGate(s){
+  const down=s==="closed"||s==="likely";
+  $("arm").style.transform=down?"rotate(0deg)":"rotate(-78deg)";
+  $("lampR").setAttribute("fill",down?"#ff3b30":s==="soon"?"#f2c200":"#4a1512");
+  $("lampG").setAttribute("fill",s==="open"?"#34d17a":"#123a22");
+}
+
+async function report(s,k){
+  const g=gates.find(x=>x.id===sel);if(!g||!db||cooldown)return;
+  cooldown=true;render();setTimeout(()=>{cooldown=false;render()},20000);
+  try{await db.collection("reports").add(Object.assign({g:g.id,s,at:Date.now(),by:you.slice(0,30)},k?{k}:{}));flash(t("thanks"))}
+  catch(e){if(e&&e.code==="invalid_argument"){canWrite=false;$("dbNote").textContent=t("ro")}else $("dbNote").textContent=e?.message||"Error";render()}
+}
+function flash(msg){$("dbNote").textContent=msg;setTimeout(()=>{if($("dbNote").textContent===msg)$("dbNote").textContent=""},4000)}
+function beep(){
+  try{navigator.vibrate&&navigator.vibrate([400,150,400,150,400])}catch(e){}
+  if(!audio)return;
+  try{const o=audio.createOscillator(),gn=audio.createGain();o.type="square";o.frequency.value=880;gn.gain.value=.15;o.connect(gn);gn.connect(audio.destination);const n=audio.currentTime;
+    for(let i=0;i<6;i++){gn.gain.setValueAtTime(.15,n+i*.5);gn.gain.setValueAtTime(0,n+i*.5+.25)}o.start(n);o.stop(n+3)}catch(e){}
+}
+function showAlert(msg,soon){$("alertTxt").textContent=msg;$("alert").className=soon?"soon":"";$("alert").style.display="block";beep()}
+$("alertOk").onclick=()=>{$("alert").style.display="none"};
+$("alertsBtn").onclick=()=>{
+  if(!audio){try{audio=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+  try{audio&&audio.resume()}catch(e){}
+  alertsOn=!alertsOn;if(alertsOn)beep();render();
+};
+$("lang").onclick=()=>{lang=lang==="en"?"ta":"en";ls.set("kga_lang",lang);render()};
+$("repC").onclick=()=>{$("kind").hidden=false};document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{$("kind").hidden=true;report("closed",b.dataset.k||"")});$("repO").onclick=()=>report("open");
+$("you").value=you;$("you").oninput=e=>{you=e.target.value.trim();ls.set("kga_you",you)};
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.sel){sel=b.dataset.sel;ls.set("kga_sel",sel);render()}
+  else if(b.dataset.star){const id=b.dataset.star;watch.has(id)?watch.delete(id):watch.add(id);ls.set("kga_watch",[...watch]);render()}
+  else if(b.dataset.skip||b.dataset.unskip){const g=gates.find(x=>x.id===sel);if(!g||!db)return;
+    const s=new Set(Array.isArray(g.skip)?g.skip:[]);b.dataset.skip?s.add(b.dataset.skip):s.delete(b.dataset.unskip);
+    try{await db.collection("gates").doc(g.id).update({skip:[...s]})}catch(er){if(er&&er.code==="invalid_argument"){canWrite=false;$("dbNote").textContent=t("ro")}else $("dbNote").textContent=er?.message||"Error";render()}}
+  else if(b.dataset.am){alertMin=+b.dataset.am;ls.set("kga_am",alertMin);render()}
+  else if(b.dataset.rm){confirmRm=b.dataset.rm;render()}
+  else if(b.dataset.rmn){confirmRm=null;render()}
+  else if(b.dataset.rmy){const id=b.dataset.rmy;confirmRm=null;try{await db.collection("gates").doc(id).delete()}catch(er){$("dbNote").textContent=er?.message||"Error"}}
+});
+$("addF").addEventListener("submit",async e=>{
+  e.preventDefault();if(!db)return;
+  const name=$("fName").value.trim(),ta=$("fTa").value.trim(),map=$("fMap").value.trim();if(!name)return;
+  try{const ref=await db.collection("gates").add({name,ta,map:/^https:\/\//.test(map)?map:"",at:Date.now()});sel=ref.id;ls.set("kga_sel",sel);e.target.reset();flash(t("thanks"))}
+  catch(er){if(er&&er.code==="invalid_argument"){canWrite=false;$("dbNote").textContent=t("ro")}else $("dbNote").textContent=er?.message||"Error"}
+});
+setInterval(()=>{
+  render();if(!alertsOn)return;
+  for(const id of watch){const g=gates.find(x=>x.id===id),w=g&&nextWins(1,id)[0];if(!w)continue;const m=Math.ceil((w.c-Date.now())/6e4),key="t"+id+w.n+w.c;
+    if(m>0&&m<=alertMin&&!warned.has(key)){warned.add(key);showAlert(gname(g)+" — "+t("aTrain")(w.n,m),true)}}
+  for(const id of watch){const n=nextClose(id),g=gates.find(x=>x.id===id);if(!g||!n||n.diff>10)continue;
+    const key=id+dayKey(Date.now())+n.m;if(!warned.has(key)){warned.add(key);showAlert(t("aSoon")(gname(g),n.diff),true)}}
+},30000);
+try{if(window.Android){Android.save("kga_watch",JSON.stringify([...watch]));Android.save("kga_am",String(alertMin));Android.save("kga_lang",JSON.stringify(lang))}}catch(e){}
+render();
+(async()=>{
+  try{db=await claude.use("db")}catch(e){db=null}
+  if(!db){$("dbNote").textContent=t("nodb");render();return}
+  try{const u=await claude.use("user");if(u&&u.can){const w=await u.can("data.write");if(w===false){canWrite=false;$("dbNote").textContent=t("ro")}}}catch(e){}
+  const timer=setTimeout(()=>{$("dbNote").textContent=t("offline")},10000);
+  db.collection("gates").orderBy("at","asc").limit(100).onSnapshot(s=>{if(!s.metadata.fromCache)clearTimeout(timer);gates=s.docs.map(d=>({id:d.id,...d.data()})).filter(g=>typeof g.name==="string");render()},er=>{clearTimeout(timer);$("dbNote").textContent=er.message});
+  db.collection("reports").orderBy("at","desc").limit(800).onSnapshot(s=>{
+    if(!s.metadata.fromCache)clearTimeout(timer);
+    reports=s.docs.map(d=>d.data()).filter(r=>typeof r.at==="number"&&typeof r.g==="string");
+    for(const ch of s.docChanges()){if(ch.type!=="added")continue;const r=ch.doc.data();
+      if(alertsOn&&r&&r.s==="closed"&&r.at>loadAt&&watch.has(r.g)&&!ch.doc.metadata.hasPendingWrites){const g=gates.find(x=>x.id===r.g);if(g)showAlert(t("aClosed")(gname(g)),false)}}
+    render();
+  },er=>{clearTimeout(timer);$("dbNote").textContent=er.message});
+})();
+}
+</script>
+</body>
+</html>

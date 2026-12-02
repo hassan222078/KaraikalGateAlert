@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "431790392288",
+    "project_id": "karaikal-gate-alert",
+    "storage_bucket": "karaikal-gate-alert.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:431790392288:android:84709fb8197ff12cea6185",
+        "android_client_info": {
+          "package_name": "com.hassan.gatealert"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBWJGyJFxCq-HmxNKwIvJ9XCZUWA9utaPQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
